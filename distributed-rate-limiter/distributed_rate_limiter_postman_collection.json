@@ -1,0 +1,365 @@
+{
+	"info": {
+		"_postman_id": "8c5eb3c0-6d42-4fdb-bb73-9a36f328a2a0",
+		"name": "Bharat Distributed API Rate Limiter",
+		"description": "Postman collection for testing the Spring Boot Distributed Rate Limiter APIs. Uses Indian API Key examples (Arjun, Priya, Admin), protected resources, dynamic configuration CRUD, and Actuator metrics.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Protected Resource APIs",
+			"item": [
+				{
+					"name": "GET Products - Standard User (Priya)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_PRIYA_456",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"products"
+							]
+						},
+						"description": "Retrieves products as standard user Priya. Making 6 rapid clicks will trigger HTTP 429 (Too Many Requests) once the quota of 5/15s is exceeded. Inspect headers X-RateLimit-* in response."
+					},
+					"response": []
+				},
+				{
+					"name": "GET Products - Premium User (Arjun)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_ARJUN_123",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"products"
+							]
+						},
+						"description": "Retrieves products as premium user Arjun. Uses a high default quota (1000 requests/minute) or custom premium rule."
+					},
+					"response": []
+				},
+				{
+					"name": "POST Place Order - Premium User (Arjun)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_ARJUN_123",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productName\": \"Kanchipuram Silk Saree\",\n  \"quantity\": 2,\n  \"customerName\": \"Arjun Sharma\",\n  \"deliveryCity\": \"Bengaluru\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/orders",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"orders"
+							]
+						},
+						"description": "Places an order using Arjun's API key. This endpoint is rate limited."
+					},
+					"response": []
+				},
+				{
+					"name": "GET Products - Unauthorized (No API Key)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"products"
+							]
+						},
+						"description": "Attempts to fetch products without X-API-KEY header. Expects HTTP 403 Forbidden (handled by Spring Security Filter Chain)."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Admin Configuration APIs (MySQL/Cache)",
+			"item": [
+				{
+					"name": "GET Fetch All Rules",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_ADMIN_999",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/rate-limit/config",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rate-limit",
+								"config"
+							]
+						},
+						"description": "Admin API to fetch all rate limit configuration rules from MySQL database."
+					},
+					"response": []
+				},
+				{
+					"name": "POST Create Priya Rule",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_ADMIN_999",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ruleType\": \"API_KEY\",\n  \"ruleKey\": \"KEY_PRIYA_456\",\n  \"limitQuota\": 5,\n  \"windowSeconds\": 15,\n  \"description\": \"Priya standard limit of 5 requests per 15 seconds\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/rate-limit/config",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rate-limit",
+								"config"
+							]
+						},
+						"description": "Creates a rule that restricts Priya to 5 requests per 15 seconds. This will take effect immediately in cache."
+					},
+					"response": []
+				},
+				{
+					"name": "PUT Update Priya Rule",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_ADMIN_999",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ruleType\": \"API_KEY\",\n  \"ruleKey\": \"KEY_PRIYA_456\",\n  \"limitQuota\": 10,\n  \"windowSeconds\": 30,\n  \"description\": \"Priya updated limit of 10 requests per 30 seconds\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/rate-limit/config/{{rule_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rate-limit",
+								"config",
+								"{{rule_id}}"
+							]
+						},
+						"description": "Updates Priya's rule using the ID returned in the POST request (set `rule_id` in environment variables)."
+					},
+					"response": []
+				},
+				{
+					"name": "DELETE Delete Priya Rule",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_ADMIN_999",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/rate-limit/config/{{rule_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rate-limit",
+								"config",
+								"{{rule_id}}"
+							]
+						},
+						"description": "Deletes the rate limit rule by ID, reverting the client to default values."
+					},
+					"response": []
+				},
+				{
+					"name": "POST Force Cache Reload",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-API-KEY",
+								"value": "KEY_ADMIN_999",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/rate-limit/config/reload",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rate-limit",
+								"config",
+								"reload"
+							]
+						},
+						"description": "Forces cache to reload rules directly from MySQL."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Actuator Monitoring Metrics",
+			"item": [
+				{
+					"name": "GET Actuator Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/actuator/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"actuator",
+								"health"
+							]
+						},
+						"description": "Inspect health endpoints of the Spring Boot application."
+					},
+					"response": []
+				},
+				{
+					"name": "GET Actuator Rate Limiter Total Requests",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/actuator/metrics/rate_limiter.requests.total",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"actuator",
+								"metrics",
+								"rate_limiter.requests.total"
+							]
+						},
+						"description": "Queries Micrometer custom metrics for the total processed request count."
+					},
+					"response": []
+				},
+				{
+					"name": "GET Actuator Rate Limiter Rejected Requests",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/actuator/metrics/rate_limiter.requests.rejected",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"actuator",
+								"metrics",
+								"rate_limiter.requests.rejected"
+							]
+						},
+						"description": "Queries Micrometer custom metrics for the total rejected request count (HTTP 429 counts)."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "rule_id",
+			"value": "1",
+			"type": "string"
+		}
+	]
+}
